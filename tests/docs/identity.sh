@@ -89,7 +89,7 @@ sources() {
 
 wanted="https://raw.githubusercontent.com/$OWNER/$REPO/BETA/oneclick.sh"
 
-for f in oneclick.sh README.md site/src/lib/command.mjs site/src/pages/index.jsx \
+for f in oneclick.sh README.md site/src/lib/command.mjs site/src/components/HomePage.astro \
          site/docs/install/quickstart.md site/docs/pools/coins.mdx \
          doc/INSTALL.md; do
     [ -f "$f" ] || { bad "$f is missing"; continue; }
@@ -106,7 +106,7 @@ done
 # because one is the builder's pure library and the other is a React page; a
 # shared import would make the page depend on the library's module graph for a
 # single string. Two copies is a deliberate trade: this check is the price.
-urls=$(sources | grep -E '\.(md|mdx|js|jsx|mjs|sh|yml|yaml)$|^README' \
+urls=$(sources | grep -E '\.(md|mdx|js|jsx|mjs|astro|sh|yml|yaml)$|^README' \
        | xargs grep -hoE 'https://raw\.githubusercontent\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/BETA/oneclick\.sh' 2>/dev/null \
        | sort -u)
 
@@ -223,6 +223,27 @@ if [ -f "$cfg" ]; then
     fi
 else
     bad "$cfg is missing"
+fi
+
+# Astro/Starlight is the published documentation build now. The archived
+# Docusaurus configuration remains for the previous source tree, but Pages must
+# target the current repository and use its project-site base path.
+astro=site/astro.config.mjs
+host="https://$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]').github.io"
+if grep -qF "const SITE = process.env.SITE_URL || \"$host\";" "$astro"; then
+    ok "$astro defaults to the GitHub Pages host"
+else
+    bad "$astro does not default to $host"
+fi
+if grep -qF "const REPO = \"https://github.com/$OWNER/$REPO\";" "$astro"; then
+    ok "$astro links to $OWNER/$REPO"
+else
+    bad "$astro does not declare the expected repository URL"
+fi
+if grep -qF 'process.env.SITE_BASE_URL || "/ZMRIG/"' "$astro"; then
+    ok "$astro defaults to the GitHub Pages project base"
+else
+    bad "$astro does not default to /ZMRIG/"
 fi
 
 # --- the author is still the author ------------------------------------------

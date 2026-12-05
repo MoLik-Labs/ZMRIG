@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <title>Moved — the wizard is now the command builder</title>
 <meta name="description" content="The four-step wizard and the command builder are one page inside the ZMRIG documentation, in English and Vietnamese.">
-<link rel="canonical" href="https://molik-labs.github.io/ZMRIG/docs/install/builder">
-<meta http-equiv="refresh" content="2; url=/ZMRIG/docs/install/builder">
+<meta http-equiv="refresh" content="2; url=docs/install/builder/">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#16181d;
@@ -20,15 +19,14 @@
   <h1>The wizard is now the command builder</h1>
   <p>The step-by-step wizard and the command builder became one page inside the
      documentation, in English and Vietnamese.</p>
-  <p><a href="/ZMRIG/docs/install/builder">Open the command builder</a> ·
-     <a href="/ZMRIG/vi/docs/install/builder">Bộ dựng lệnh (tiếng Việt)</a></p>
+  <p><a href="docs/install/builder/">Open the command builder</a> ·
+     <a href="vi/docs/install/builder/">Bộ dựng lệnh (tiếng Việt)</a></p>
 </main>
 <script>
-  // Docusaurus copies this file into /vi/ as well, so the destination follows
-  // the language of the URL that was asked for.
+  // Keep the old deep-link working from both the project URL and a root host.
   var target = location.pathname.indexOf("/vi/") !== -1
-    ? "/ZMRIG/vi/docs/install/builder"
-    : "/ZMRIG/docs/install/builder";
+    ? "vi/docs/install/builder/"
+    : "docs/install/builder/";
   location.replace(target + location.search + location.hash);
 </script>
 </body>

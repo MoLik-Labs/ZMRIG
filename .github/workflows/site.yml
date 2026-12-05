@@ -69,26 +69,21 @@ jobs:
       - name: Run web host tests
         run: cd serve && npm test
 
-      # The host serves the site from the root of its own domain, which is a
-      # different Docusaurus build from the one GitHub Pages gets under /ZMRIG/.
-      # Building it here is what stops that configuration from rotting: a page
-      # that only works with the Pages baseUrl fails this step, not a deploy.
+      # The custom host serves the same Astro site from the domain root while
+      # Pages serves it under /ZMRIG/. Build both configurations so relative
+      # links and assets cannot silently regress between the two deployments.
+      - name: Install Starlight dependencies
+        run: npm ci --prefix site --no-audit --no-fund
+
       - name: Build the site for the web host and serve it
         run: |
           set -euo pipefail
-          cd site
-          # package-lock.json is not committed in this repository, so this is
-          # `npm install` here too, not `npm ci`.
-          npm install --no-audit --no-fund
-          SITE_BASE_URL=/ \
-          SITE_URL=https://zmrig.example.com \
-          SITE_DOWNLOAD_URL=https://zmrig.example.com/download \
-            npx docusaurus build
+          SITE_BASE_URL=/ SITE_URL=https://zmrig.example.com npm run build --prefix site
 
-          cd ../serve
-          node scripts/precompress.js ../site/build
+          cd serve
+          node scripts/precompress.js ../site/dist
 
-          PORT=8099 SITE_ROOT=../site/build GITHUB_REPO=MoLik-Labs/ZMRIG \
+          PORT=8099 SITE_ROOT=../site/dist GITHUB_REPO=MoLik-Labs/ZMRIG \
             node server.js > /tmp/serve.log 2>&1 &
           server=$!
           trap 'kill $server 2>/dev/null || true' EXIT
@@ -100,8 +95,8 @@ jobs:
 
           curl -fsS http://127.0.0.1:8099/healthz | grep -q '"ok":true'
           curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8099/ | grep -qx 200
-          curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8099/docs/intro | grep -qx 200
-          curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8099/vi/docs/intro | grep -qx 200
-          curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8099/download | grep -qx 200
+          curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8099/docs/intro/ | grep -qx 200
+          curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8099/vi/docs/intro/ | grep -qx 200
+          curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8099/docs/install/builder/ | grep -qx 200
           # A brotli-capable client gets fewer bytes than the file.
           echo "brotli: $(curl -s -o /dev/null -w '%{size_download}' -H 'accept-encoding: br' http://127.0.0.1:8099/ | head -1) bytes"

@@ -28,10 +28,15 @@ __pycache__/
 /os/out
 /os/.build
 
-# docs site: dependencies and build output (the published copy lives at the root)
+# docs site: dependencies, framework build output, and generated content mirrors
 /site/node_modules
+!/site/package-lock.json
 /site/build
+/site/dist
+/site/.astro
 /site/.docusaurus
+/site/src/content/docs/docs
+/site/src/content/docs/vi
 
 # fleet: runtime state and secrets. The token is an environment variable, and the
 # state file is somebody's rig list - neither belongs in a repository.

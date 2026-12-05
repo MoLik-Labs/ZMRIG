@@ -42,6 +42,7 @@ KERNEL_PKG="${KERNEL_PKG:-linux-lts}"
 FIRMWARE="${FIRMWARE:-minimal}"
 ARCH_LEVEL="${ARCH_LEVEL:-x86-64-v3}"
 CHANNEL="${CHANNEL:-stable}"
+RELEASE_TAG="${ZMRIG_OS_RELEASE_TAG:-}"
 WORK="${ZMRIG_OS_WORK:-/tmp/zmrig-os-build}"
 OUT="${OUT:-${HERE}/out}"
 JOBS=$(nproc 2>/dev/null || echo 2)
@@ -84,6 +85,26 @@ done
 
 VERSION=$(sed -n 's/^pub const version = "\(.*\)";/\1/p' "${ROOT}/zmrig/src/main.zig" | head -1)
 [ -n "$VERSION" ] || { echo "cannot read the version from zmrig/src/main.zig" >&2; exit 1; }
+
+
+case "$CHANNEL" in stable|beta) ;; *) echo "unsupported channel: $CHANNEL (expected stable or beta)" >&2; exit 1 ;; esac
+
+# Published manifests point at the exact release tag that owns their assets.
+# `latest/download` is stable-only on GitHub and silently breaks a rolling beta.
+if [ -z "$RELEASE_TAG" ]; then
+    if [ "$CHANNEL" = beta ] && [ "${GITHUB_REF_NAME:-}" = BETA ]; then
+        RELEASE_TAG=os-beta
+    elif [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+        RELEASE_TAG="${GITHUB_REF_NAME}"
+    elif [ "$CHANNEL" = beta ]; then
+        RELEASE_TAG=os-beta
+    else
+        RELEASE_TAG="v${VERSION}"
+    fi
+fi
+case "$RELEASE_TAG" in
+    *[!A-Za-z0-9._-]*|'') echo "unsafe release tag: $RELEASE_TAG" >&2; exit 1 ;;
+esac
 
 ISO_NAME="zmrig-os-${VERSION}-${ARCH_LEVEL}"
 ISO_PATH="${OUT}/${ISO_NAME}.iso"
@@ -844,10 +865,11 @@ step "checksums and manifest"
 (cd "$OUT" && sha256sum "$(basename "$ISO_PATH")" > "$(basename "$ISO_PATH").sha256")
 ISO_SHA=$(cut -d' ' -f1 "${ISO_PATH}.sha256")
 ISO_SIZE=$(stat -c %s "$ISO_PATH" 2>/dev/null || stat -f %z "$ISO_PATH")
-REPO_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-MoLik-Labs/ZMRIG}/releases/latest/download"
+REPO_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-MoLik-Labs/ZMRIG}/releases/download/${RELEASE_TAG}"
 
 cat > "${OUT}/${ISO_NAME}.iso.json" <<EOF
 {
+  "schema_version": 1,
   "product": "zmrig-os",
   "channel": "${CHANNEL}",
   "version": "${VERSION}",

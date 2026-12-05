@@ -37,11 +37,13 @@ test("every homepage action points to a published docs page", () => {
   }
 });
 
-test("home assets respect Docusaurus baseUrl and sections are accessible", () => {
-  const page = readFileSync(path.join(root, "src/pages/index.jsx"), "utf8");
+test("home assets respect Astro's deployment base and sections are accessible", () => {
+  const page = readFileSync(path.join(root, "src/components/HomePage.astro"), "utf8");
   const css = readFileSync(path.join(root, "src/css/custom.css"), "utf8");
-  assert.match(page, /useBaseUrl\("img\/logo\.svg"\)/);
-  assert.match(page, /useBaseUrl\("img\/logo-dark\.svg"\)/);
+  assert.match(page, /import\.meta\.env\.BASE_URL/);
+  assert.match(page, /pathFor = \(path\)/);
+  assert.match(page, /\$\{base\}img\/logo\.svg/);
+  assert.match(page, /\$\{base\}img\/logo-dark\.svg/);
   assert.doesNotMatch(page, /src="\/ZMRIG\//);
   assert.match(page, /aria-labelledby="home-title"/);
   assert.match(page, /aria-labelledby="routes-title"/);

@@ -1,6 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
-import { useLocation } from "@docusaurus/router";
 import { POOLS, feeLabel, minLabel } from "../lib/pools.mjs";
 import { COINS, coinOrDefault, findCoin } from "../lib/coins.mjs";
 import { build } from "../lib/command.mjs";
@@ -31,10 +29,8 @@ const INITIAL = {
   clone: false,
 };
 
-export default function InstallBuilder() {
-  const { i18n } = useDocusaurusContext();
-  const locale = i18n.currentLocale === "vi" ? "vi" : "en";
-  const t = (key, params) => translate(locale, key, params);
+export default function InstallBuilder({ locale = "en" }) {
+  const t = (key, params) => translate(locale === "vi" ? "vi" : "en", key, params);
 
   const [state, setState] = useState(INITIAL);
   const result = useMemo(() => build(state), [state]);
@@ -44,10 +40,15 @@ export default function InstallBuilder() {
   // accepted: the value is used as a key, never echoed into the command.
   // The coin is first: the calculator links here with `?coin=wow` after it says
   // which coin pays best, so the builder opens on the coin the advice was about.
-  // `useLocation` rather than `window.location` because a link to this same page
-  // with a different coin is a route change, not a reload — the effect has to run
-  // again, or the page sits on the previous coin.
-  const { search } = useLocation();
+  // Read query parameters after hydration. The docs are static, so native links
+  // perform a full navigation; popstate still covers back/forward within a tab.
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const syncSearch = () => setSearch(window.location.search);
+    syncSearch();
+    window.addEventListener("popstate", syncSearch);
+    return () => window.removeEventListener("popstate", syncSearch);
+  }, []);
   useEffect(() => {
     const params = new URLSearchParams(search);
     const coin = params.get("coin");

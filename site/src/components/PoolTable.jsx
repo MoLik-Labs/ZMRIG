@@ -1,18 +1,14 @@
 import React from "react";
-import useBaseUrl from "@docusaurus/useBaseUrl";
-import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { POOLS, feeLabel, minLabel } from "../lib/pools.mjs";
 import { translate } from "../lib/messages.mjs";
 
 // The pool table on the page and the pool table in the builder come from the
 // same array; `site/tests/pools.test.mjs` also holds it against oneclick.sh.
-export default function PoolTable() {
-  const { i18n } = useDocusaurusContext();
-  const locale = i18n.currentLocale === "vi" ? "vi" : "en";
+export default function PoolTable({ locale = "en", baseUrl = "/" }) {
+  locale = locale === "vi" ? "vi" : "en";
   const t = (key) => translate(locale, key);
-  // useBaseUrl already prepends the locale (`/ZMRIG/vi/` on the Vietnamese
-  // pages), so the same call is correct in both.
-  const builderPath = useBaseUrl("/docs/install/builder");
+  const siteBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+  const builderPath = `${siteBase}${locale === "vi" ? "vi/" : ""}docs/install/builder/`;
 
   return (
     <div className="zm-table-wrap">
