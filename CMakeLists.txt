@@ -177,8 +177,10 @@ if (XMRIG_OS_WIN)
         src/crypto/common/VirtualMemory_win.cpp
         )
 
+    # The static libuv archive references the Windows 8 address-wait APIs;
+    # explicitly link kernel32 after libuv so MinGW resolves those imports.
     # MoneroOcean: COM libraries are required by fork runtime integration on Windows.
-    set(EXTRA_LIBS ws2_32 psapi iphlpapi userenv dbghelp ole32 oleaut32)
+    set(EXTRA_LIBS ws2_32 psapi iphlpapi userenv dbghelp ole32 oleaut32 kernel32)
     # End MoneroOcean
 elseif (XMRIG_OS_APPLE)
     list(APPEND SOURCES_OS
