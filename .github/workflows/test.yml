@@ -574,8 +574,10 @@ jobs:
         if: failure()
         run: |
           [ -s windows-build.log ] || { echo "Windows build produced no log"; exit 0; }
-          summary=$(grep -E '(^FAILED:|error:|fatal error:|undefined reference|collect2:)' windows-build.log | tail -n 8 || true)
-          [ -n "$summary" ] || summary=$(tail -n 20 windows-build.log)
+          # Linker diagnostics often follow Ninja's `FAILED:` line and do not
+          # include the word "error" (for example, an unresolved import name).
+          # Keep the complete tail so the annotation includes the symbol itself.
+          summary=$(tail -n 35 windows-build.log)
           encoded=$(printf '%s\n' "$summary" | sed -e 's/%/%25/g' -e 's/\r//g' -e 's/::/%3A%3A/g' | awk 'BEGIN{ORS=""} {print $0 "%0A"}')
           echo "::error title=Windows build failed::$encoded"
 
