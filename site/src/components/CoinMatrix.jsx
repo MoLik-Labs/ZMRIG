@@ -1,6 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
-import Link from "@docusaurus/Link";
 import {
   COINS,
   findCoin,
@@ -79,10 +77,10 @@ const rate = (value) => {
   return value.toFixed(0) + " H/s";
 };
 
-export default function CoinMatrix({ hashrate }) {
-  const { i18n } = useDocusaurusContext();
-  const locale = i18n.currentLocale === "vi" ? "vi" : "en";
+export default function CoinMatrix({ hashrate, locale = "en", baseUrl = "/" }) {
+  locale = locale === "vi" ? "vi" : "en";
   const t = (key, params) => translate(locale, key, params);
+  const siteBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
 
   const [rows, setRows] = useState({});
   const [typed, setTyped] = useState({});
@@ -273,12 +271,12 @@ export default function CoinMatrix({ hashrate }) {
                 symbol: best.symbol,
               })}
             </p>
-            <Link
+            <a
               className="zm-btn zm-btn--primary"
-              to={`/docs/install/builder?coin=${best.id}`}
+              href={`${siteBase}${locale === "vi" ? "vi/" : ""}docs/install/builder/?coin=${best.id}`}
             >
               {t("coins.build", { coin: best.name })}
-            </Link>
+            </a>
           </>
         ) : (
           <p className="zm-best__line">{t("coins.bestEmpty")}</p>

@@ -1,0 +1,63 @@
+---
+import PRESETS from "../../theme/theme-presets.json";
+let routeLocale;
+try {
+  routeLocale = Astro.locals.starlightRoute.locale;
+} catch {
+  routeLocale = undefined;
+}
+const locale = (Astro.props.locale ?? routeLocale) === "vi" ? "vi" : "en";
+const label = locale === "vi" ? "Giao diện màu" : "Colour theme";
+---
+
+<label class="zm-theme-picker" data-zm-theme-picker>
+  <span class="sr-only">{label}</span>
+  <select aria-label={label} data-zm-theme-select>
+    {PRESETS.themes.map((preset) => (
+      <option value={preset.id}>{preset.label[locale]}</option>
+    ))}
+  </select>
+</label>
+
+<script is:inline>
+  (() => {
+    const presets = JSON.parse(document.querySelector("meta[name='zm-theme-presets']")?.content || "[]");
+    const storageKey = "zmrig-palette";
+    const systemKey = "starlight-theme";
+    const root = document.documentElement;
+    const media = matchMedia("(prefers-color-scheme: dark)");
+
+    function apply(id, persist = false) {
+      const preset = presets.find((item) => item.id === id) || presets[0];
+      if (!preset) return;
+      if (preset.palette) root.dataset.palette = preset.palette;
+      else delete root.dataset.palette;
+      root.dataset.themeChoice = preset.mode;
+      const theme = preset.mode === "system" ? (media.matches ? "dark" : "light") : preset.mode;
+      root.dataset.theme = theme;
+      if (persist) {
+        try {
+          localStorage.setItem(storageKey, preset.id);
+          localStorage.setItem(systemKey, preset.mode === "system" ? "" : preset.mode);
+        } catch {
+          // The selection remains active for this page when storage is unavailable.
+        }
+      }
+      document.querySelectorAll("[data-zm-theme-select]").forEach((select) => {
+        select.value = preset.id;
+      });
+    }
+
+    const stored = (() => {
+      try { return localStorage.getItem(storageKey); } catch { return null; }
+    })();
+    apply(stored && presets.some((item) => item.id === stored) ? stored : "forest");
+
+    document.querySelectorAll("[data-zm-theme-select]").forEach((select) => {
+      select.addEventListener("change", () => apply(select.value, true));
+    });
+    media.addEventListener("change", () => {
+      if (root.dataset.themeChoice === "system") apply("system");
+    });
+  })();
+</script>

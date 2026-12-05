@@ -466,13 +466,20 @@ printf '#!/bin/sh\necho zmrig 9.9.9\nexit 0\n' > "$ROOTDIR/bucket/zmrig-new"
 chmod +x "$ROOTDIR/bucket/zmrig-new"
 NEW_SHA=$(sha256sum "$ROOTDIR/bucket/zmrig-new" | cut -d' ' -f1)
 
-manifest() { # version, sha
+manifest() { # version, binary sha, [channel, arch]
+    local version="$1" sha="$2" channel="${3:-stable}" arch="${4:-x86-64-v3}"
     cat > "$ROOTDIR/bucket/manifest" <<EOF
 {
+  "schema_version": 1,
   "product": "zmrig-os",
-  "version": "$1",
+  "channel": "$channel",
+  "version": "$version",
+  "arch": "$arch",
+  "iso_url": "file://$ROOTDIR/bucket/image.iso",
+  "iso_sha256": "$sha",
+  "iso_bytes": 1,
   "binary_url": "file://$ROOTDIR/bucket/zmrig-new",
-  "binary_sha256": "$2"
+  "binary_sha256": "$sha"
 }
 EOF
 }
@@ -483,9 +490,17 @@ export ZMRIG_OS_MANIFEST_URL="file://$ROOTDIR/bucket/manifest"
 export ZMRIG_OS_DRYRUN=0
 
 manifest "9.9.9" "$NEW_SHA"
-expect_ok "update --check reaches the manifest" "$TOOL" update --check
+expect_ok "update --check reaches the versioned manifest" "$TOOL" update --check
 contains "9.9.9" "$CHECK_MSG" && ok "the update check reports the new version" || bad "the update check reports the new version"
 contains "installed" "$CHECK_MSG" && ok "the update check reports the installed version" || bad "the update check reports the installed version"
+
+manifest "9.9.9" "$NEW_SHA" stable x86-64-v2
+expect_fail "a manifest for the wrong CPU architecture is refused" "$TOOL" update --check
+contains "architecture" "$CHECK_MSG" && ok "the refusal names the architecture mismatch" || bad "the refusal names the architecture mismatch"
+manifest "9.9.9" "$NEW_SHA" beta x86-64-v3
+expect_fail "a stable updater refuses the beta manifest" "$TOOL" update --check
+contains "channel" "$CHECK_MSG" && ok "the refusal names the channel mismatch" || bad "the refusal names the channel mismatch"
+manifest "9.9.9" "$NEW_SHA"
 
 expect_ok "update --apply installs a verified binary" "$TOOL" update --apply
 contains "zmrig 9.9.9" "$("$ROOTDIR/usr/local/bin/zmrig" --version 2>/dev/null | head -1)" &&
@@ -815,6 +830,13 @@ export ZMRIG_OS_MANIFEST_URL="file://$ROOTDIR/manifest.json"
 expect_ok "auto --check reads a manifest" "$TOOL" auto --check
 contains "installed" "$CHECK_MSG" && ok "it prints what is installed" || bad "it prints what is installed"
 contains "9.9.9" "$CHECK_MSG" && ok "it prints what is available" || bad "it prints what is available"
+
+cat > "$ROOTDIR/manifest.json" <<'EOF'
+{"schema_version":1,"product":"zmrig-os","channel":"beta","version":"9.9.9","arch":"x86-64-v3","iso_url":"file:///tmp/image.iso","iso_sha256":"","iso_bytes":1,"binary_url":"file:///dev/null","binary_sha256":""}
+EOF
+expect_fail "automatic updates refuse a manifest for the wrong channel" "$TOOL" auto --check
+contains "channel" "$CHECK_MSG" && ok "the automatic update refusal names the channel" || bad "the automatic update refusal names the channel"
+printf '{"version":"9.9.9","binary_url":"file:///dev/null","binary_sha256":""}\\n' > "$ROOTDIR/manifest.json"
 
 # A manifest with no checksum is refused: an unattended update that cannot be
 # verified is a download installed as the miner with no way to tell a truncated

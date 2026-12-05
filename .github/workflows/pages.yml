@@ -21,13 +21,26 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install site dependencies
+        run: npm ci --prefix site --no-audit --no-fund
+
+      - name: Build bilingual docs for GitHub Pages
+        run: npm run build --prefix site
+        env:
+          SITE_BASE_URL: /ZMRIG/
+          SITE_URL: https://molik-labs.github.io
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: site/dist
 
   deploy:
     needs: build

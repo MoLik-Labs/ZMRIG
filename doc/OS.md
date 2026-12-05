@@ -17,7 +17,9 @@ zmrig-os install --disk /dev/nvme0n1          # or --dry-run first
 See [Install to disk](#install-to-disk) and [Updates](#updates).
 
 This file is the operator manual. The user-facing page is
-`site/docs/appliance/iso.md` (and its Vietnamese twin).
+`site/docs/appliance/iso.md` (and its Vietnamese twin). The long-term completion
+plan, current validation baseline, and release-candidate gates live in
+[`doc/OS-ROADMAP.md`](OS-ROADMAP.md).
 
 ## Why an image
 

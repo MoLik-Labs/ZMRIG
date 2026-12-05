@@ -1,0 +1,117 @@
+---
+import "../css/starlight.css";
+import ThemeSelect from "./starlight/ThemeSelect.astro";
+import { HOME_COPY } from "../lib/home-content.mjs";
+import PRESETS from "../theme/theme-presets.json";
+
+const locale = Astro.props.locale === "vi" ? "vi" : "en";
+const copy = HOME_COPY[locale];
+const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+const localeBase = `${base}${locale === "vi" ? "vi/" : ""}`;
+const pathFor = (path) => `${localeBase}${path.startsWith("/") ? path.slice(1) : path}/`;
+const themeChoices = PRESETS.themes.map(({ id, mode, palette }) => ({ id, mode, palette }));
+const bootstrap = `(()=>{const choices=${JSON.stringify(themeChoices)};const fallback=${JSON.stringify(PRESETS.default)};const key=${JSON.stringify(PRESETS.storageKey)};const root=document.documentElement;let id=fallback;try{const stored=localStorage.getItem(key);if(choices.some((choice)=>choice.id===stored))id=stored}catch{}const choice=choices.find((item)=>item.id===id)||choices[0];if(choice.palette)root.setAttribute("data-palette",choice.palette);else root.removeAttribute("data-palette");const mode=choice.mode==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):choice.mode;root.setAttribute("data-theme-choice",choice.mode);root.setAttribute("data-theme",mode);try{localStorage.setItem("starlight-theme",choice.mode==="system"?"":choice.mode)}catch{}})();`;
+const description = copy.lede;
+const nav = locale === "vi" ? { install: "Cài đặt", docs: "Tài liệu", download: "Tải xuống", home: "Trang chủ", builtBy: "Phát triển bởi", fee: "Chính sách phí", navigation: "Điều hướng chính" } : { install: "Install", docs: "Docs", download: "Download", home: "ZMRIG home", builtBy: "Built by", fee: "Fee policy", navigation: "Main navigation" };
+const socialImage = `${base}img/og-${locale}.png`;
+---
+
+<!doctype html>
+<html lang={locale === "vi" ? "vi" : "en"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content="Astro + Starlight" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#101713" media="(prefers-color-scheme: dark)" />
+    <meta name="zm-theme-presets" content={JSON.stringify(PRESETS.themes)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ZMRIG" />
+    <meta property="og:title" content="ZMRIG" />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={socialImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={socialImage} />
+    <link rel="icon" type="image/svg+xml" href={`${base}img/favicon.svg`} />
+    <title>ZMRIG — {copy.title}</title>
+    <script is:inline set:html={bootstrap}></script>
+  </head>
+  <body>
+    <div class="zm-home-shell">
+      <header class="zm-home-header">
+        <a class="zm-home-header__brand" href={localeBase} aria-label={nav.home}>ZMRIG</a>
+        <div class="zm-home-header__right">
+          <nav class="zm-home-header__links" aria-label={nav.navigation}>
+            <a href={pathFor(copy.primary.to)}>{nav.install}</a>
+            <a href={pathFor("docs/intro")}>{nav.docs}</a>
+            <a href="https://github.com/MoLik-Labs/ZMRIG/releases">{nav.download}</a>
+          </nav>
+          <ThemeSelect locale={locale} />
+          <a class="zm-home-header__locale" href={locale === "vi" ? base : `${base}vi/`} lang={locale === "vi" ? "en" : "vi"} aria-label={locale === "vi" ? "Switch to English" : "Chuyển sang tiếng Việt"}>{locale === "vi" ? "EN" : "VI"}</a>
+        </div>
+      </header>
+
+      <main class="zm-home">
+        <section class="zm-home__hero" aria-labelledby="home-title">
+          <div class="zm-home__copy">
+            <h1 id="home-title">
+              <img class="zm-home__mark zm-home__mark--light" src={`${base}img/logo.svg`} alt="" width="38" height="38" />
+              <img class="zm-home__mark zm-home__mark--dark" src={`${base}img/logo-dark.svg`} alt="" width="38" height="38" />
+              {copy.title}
+            </h1>
+            <p class="zm-home__lede">{copy.lede}</p>
+            <div class="zm-home__actions">
+              <a class="zm-action zm-action--primary" href={pathFor(copy.primary.to)}>{copy.primary.label}</a>
+              <a class="zm-action zm-action--secondary" href={pathFor(copy.secondary.to)}>{copy.secondary.label}</a>
+            </div>
+            <p class="zm-home__direct-install">
+              {copy.directInstall}{" "}
+              <a href="https://raw.githubusercontent.com/MoLik-Labs/ZMRIG/BETA/oneclick.sh" target="_blank" rel="noopener noreferrer">oneclick.sh</a>
+            </p>
+            <p class="zm-home__byline">
+              {nav.builtBy} <a href="https://github.com/NggKhaiz">@nggkhaiz</a> ·
+              <a href="https://github.com/MoLik-Labs/ZMRIG">{copy.source}</a>
+            </p>
+          </div>
+        </section>
+
+        <section class="zm-home__routes" aria-labelledby="routes-title">
+          <div class="zm-section-head">
+            <h2 id="routes-title">{copy.quickTitle}</h2>
+            <p>{copy.quickIntro}</p>
+          </div>
+          <div class="zm-route-grid">
+            {copy.paths.map((item) => (
+              <article class="zm-route" key={item.id}>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+                <a href={pathFor(item.to)} class="zm-route__link">{item.action}</a>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section class="zm-home__principles" aria-labelledby="principles-title">
+          <div class="zm-principles__intro">
+            <h2 id="principles-title">{copy.trustTitle}</h2>
+            <p>{copy.trustIntro}</p>
+            <a href={pathFor("docs/reference/fee")} class="zm-text-link">{copy.feeLink}</a>
+          </div>
+          <div class="zm-facts">
+            {copy.trustFacts.map((fact) => (
+              <article class="zm-fact" key={fact.id}>
+                <h3>{fact.label}</h3>
+                <p>{fact.body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      <footer class="zm-home-footer">
+        <span>ZMRIG · GPL-3.0 · no accounts, no tracking</span>
+        <span> · <a href={pathFor("docs/reference/fee")}>{nav.fee}</a></span>
+      </footer>
+    </div>
+  </body>
+</html>

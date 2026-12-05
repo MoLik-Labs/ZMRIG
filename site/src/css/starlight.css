@@ -1,0 +1,141 @@
+@import "./custom.css";
+
+/* Starlight's semantic tokens are mapped to the same carefully checked ZMRIG
+   palette tokens used by the interactive widgets. The docs content never
+   depends on framework-specific color names. */
+:root {
+  --zm-paper: #ffffff;
+  --zm-paper-panel: #fbfaf8;
+  --zm-paper-raised: #f5f2ee;
+  --zm-ink-muted: #55504a;
+  --zm-grid: #e3ded7;
+  --sl-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sl-content-width: 54rem;
+  --sl-content-gap-y: 1.25rem;
+  --sl-nav-height: 4rem;
+  --sl-color-text: var(--zm-ink);
+  --sl-color-text-accent: var(--zm-accent);
+  --sl-color-text-invert: var(--zm-on-accent);
+  --sl-color-bg: var(--zm-paper);
+  --sl-color-bg-nav: var(--zm-paper-panel);
+  --sl-color-bg-sidebar: var(--zm-paper-panel);
+  --sl-color-bg-inline-code: var(--zm-paper-raised);
+  --sl-color-accent: var(--zm-accent);
+  --sl-color-accent-high: var(--zm-accent-hover);
+  --sl-color-accent-low: color-mix(in srgb, var(--zm-accent) 16%, var(--zm-paper));
+  --sl-color-hairline: var(--zm-grid);
+  --sl-color-hairline-light: color-mix(in srgb, var(--zm-grid) 70%, transparent);
+  --sl-color-hairline-shade: var(--zm-grid);
+  --sl-color-gray-1: var(--zm-ink);
+  --sl-color-gray-2: var(--zm-ink-muted);
+  --sl-color-gray-3: var(--zm-ink-muted);
+  --sl-color-gray-4: var(--zm-grid);
+  --sl-color-gray-5: var(--zm-grid);
+  --sl-color-gray-6: var(--zm-paper-panel);
+  --sl-color-gray-7: var(--zm-paper-raised);
+  --sl-color-green: var(--zm-ok);
+  --sl-color-green-high: var(--zm-ok);
+  --sl-color-green-low: color-mix(in srgb, var(--zm-ok) 20%, var(--zm-paper));
+  --sl-color-orange: var(--zm-warning);
+  --sl-color-red: var(--zm-danger);
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --zm-paper: #1d1a18;
+  --zm-paper-panel: #25211e;
+  --zm-paper-raised: #302b26;
+  --zm-ink-muted: #a9a29a;
+  --zm-grid: #413a34;
+  --sl-color-gray-4: var(--zm-grid);
+  --sl-color-gray-5: var(--zm-grid);
+  --sl-color-gray-6: var(--zm-paper-panel);
+  --sl-color-gray-7: var(--zm-paper-raised);
+  color-scheme: dark;
+}
+
+html[data-palette] {
+  --sl-color-text: var(--zm-ink);
+  --sl-color-text-accent: var(--zm-accent);
+  --sl-color-text-invert: var(--zm-on-accent);
+  --sl-color-bg: var(--zm-paper);
+  --sl-color-bg-nav: var(--zm-paper-panel);
+  --sl-color-bg-sidebar: var(--zm-paper-panel);
+  --sl-color-bg-inline-code: var(--zm-paper-raised);
+  --sl-color-accent: var(--zm-accent);
+  --sl-color-accent-high: var(--zm-accent-hover);
+  --sl-color-accent-low: color-mix(in srgb, var(--zm-accent) 18%, var(--zm-paper));
+  --sl-color-hairline: var(--zm-grid);
+  --sl-color-hairline-light: color-mix(in srgb, var(--zm-grid) 70%, transparent);
+  --sl-color-hairline-shade: var(--zm-grid);
+  --sl-color-gray-1: var(--zm-ink);
+  --sl-color-gray-2: var(--zm-ink-muted);
+  --sl-color-gray-3: var(--zm-ink-muted);
+  --sl-color-gray-4: var(--zm-grid);
+  --sl-color-gray-5: var(--zm-grid);
+  --sl-color-gray-6: var(--zm-paper-panel);
+  --sl-color-gray-7: var(--zm-paper-raised);
+  --sl-color-green: var(--zm-ok);
+  --sl-color-green-high: var(--zm-ok);
+  --sl-color-green-low: color-mix(in srgb, var(--zm-ok) 20%, var(--zm-paper));
+  --sl-color-orange: var(--zm-warning);
+  --sl-color-red: var(--zm-danger);
+  color-scheme: dark;
+}
+
+html, body { background: var(--zm-paper); color: var(--zm-ink); }
+body { line-height: 1.65; }
+:focus-visible { outline: 2px solid var(--zm-accent); outline-offset: 3px; }
+
+/* Make custom React tools feel native to the documentation shell. */
+.zm-theme-picker { display: inline-flex; align-items: center; }
+.zm-theme-picker select {
+  min-height: 2.45rem;
+  max-width: 12rem;
+  padding: .35rem 2rem .35rem .7rem;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: .45rem;
+  color: var(--sl-color-text);
+  background: var(--sl-color-bg-nav);
+  font: inherit;
+  font-size: .8rem;
+  cursor: pointer;
+}
+.zm-theme-picker select:hover { border-color: var(--zm-accent); }
+.zm-theme-picker select:focus-visible { outline: 2px solid var(--zm-accent); outline-offset: 2px; }
+
+.sl-markdown-content :is(table, pre) { border-radius: .5rem; }
+.sl-markdown-content table { border-color: var(--zm-grid); }
+.sl-markdown-content th { background: var(--zm-paper-panel); }
+.sl-markdown-content :is(code, pre) { border-color: var(--zm-grid); }
+
+.zm-home-shell { min-height: 100vh; display: flex; flex-direction: column; background: var(--zm-paper); color: var(--zm-ink); }
+.zm-home-shell main { flex: 1; }
+.zm-home-header {
+  width: min(100% - 2rem, 76rem);
+  min-height: 4.25rem;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--zm-grid);
+}
+.zm-home-header__brand { color: var(--zm-ink); font-size: 1rem; font-weight: 720; text-decoration: none; }
+.zm-home-header__right { display: flex; align-items: center; gap: .65rem; }
+.zm-home-header__links { display: flex; gap: 1.1rem; align-items: center; margin-right: .7rem; }
+.zm-home-header__links a { color: var(--zm-ink-muted); font-size: .88rem; text-decoration: none; }
+.zm-home-header__links a:hover { color: var(--zm-accent); }
+.zm-home-header__locale { color: var(--zm-ink); border: 1px solid var(--zm-grid); border-radius: .4rem; padding: .35rem .55rem; background: var(--zm-paper-panel); font: inherit; font-size: .8rem; }
+.zm-home-footer { width: min(100% - 2rem, 76rem); margin: 0 auto; padding: 1.25rem 0 1.75rem; border-top: 1px solid var(--zm-grid); color: var(--zm-ink-muted); font-size: .8rem; }
+.zm-home-footer a { color: var(--zm-ink); text-underline-offset: .2em; }
+
+@media (max-width: 700px) {
+  .zm-home-header { min-height: auto; padding-block: .75rem; align-items: flex-start; }
+  .zm-home-header__right { flex-wrap: wrap; justify-content: flex-end; }
+  .zm-home-header__links { gap: .6rem; margin-right: 0; }
+  .zm-home-header__links a { font-size: .78rem; }
+  .zm-home .zm-section-head { display: block; }
+  .zm-home .zm-route-grid, .zm-home .zm-facts { grid-template-columns: 1fr; }
+}

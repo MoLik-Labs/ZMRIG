@@ -175,10 +175,11 @@ if (XMRIG_OS_WIN)
         res/app.rc
         src/App_win.cpp
         src/crypto/common/VirtualMemory_win.cpp
+        src/crypto/common/WindowsAddressWait.cpp
         )
 
     # MoneroOcean: COM libraries are required by fork runtime integration on Windows.
-    set(EXTRA_LIBS ws2_32 psapi iphlpapi userenv dbghelp ole32 oleaut32)
+    set(EXTRA_LIBS ws2_32 psapi iphlpapi userenv dbghelp ole32 oleaut32 kernel32)
     # End MoneroOcean
 elseif (XMRIG_OS_APPLE)
     list(APPEND SOURCES_OS

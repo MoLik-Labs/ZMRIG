@@ -195,7 +195,19 @@ jobs:
       - name: Build the image
         run: |
           set -o pipefail
-          sudo ./os/build-iso.sh --arch "${{ matrix.arch }}" --out dist 2>&1 | tee build.log
+          channel="${{ inputs.channel || 'stable' }}"
+          if [ "$GITHUB_REF_NAME" = BETA ]; then channel=beta; fi
+          version=$(sed -n 's/^pub const version = "\(.*\)";$/\1/p' zmrig/src/main.zig | head -1)
+          if [ "$channel" = beta ]; then
+            release_tag=os-beta
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            release_tag="$GITHUB_REF_NAME"
+          else
+            release_tag="v${version}"
+          fi
+          echo "channel=$channel release_tag=$release_tag"
+          sudo env CHANNEL="$channel" ZMRIG_OS_RELEASE_TAG="$release_tag" \
+            ./os/build-iso.sh --arch "${{ matrix.arch }}" --channel "$channel" --out dist 2>&1 | tee build.log
 
       # A failed step otherwise says "exit code 1" and nothing else; the log
       # lives in a blob store that is not readable from everywhere. The last
@@ -307,25 +319,20 @@ jobs:
       - name: Work out the tag
         id: tag
         run: |
-          VERSION=$(sed -n 's/^pub const version = "\(.*\)";/\1/p' zmrig/src/main.zig | head -1)
+          VERSION=$(sed -n 's/^pub const version = "\(.*\)";$/\1/p' zmrig/src/main.zig | head -1)
 
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-            echo "prerelease=false" >> "$GITHUB_OUTPUT"
-            echo "channel=${CHANNEL}" >> "$GITHUB_OUTPUT"
-          elif [ "${GITHUB_REF_NAME}" = "BETA" ]; then
+          if [ "${GITHUB_REF_NAME}" = "BETA" ] || [ "$CHANNEL" = "beta" ]; then
             echo "tag=os-beta" >> "$GITHUB_OUTPUT"
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
-            # The manifest name has to match the channel the release *is*, not
-            # the input default: a rig with CHANNEL="beta" asks for
-            # zmrig-os-beta-<arch>.json under this tag, and uploading a stable
-            # manifest here used to leave that request with a 404 while the
-            # release looked published.
             echo "channel=beta" >> "$GITHUB_OUTPUT"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+            echo "channel=stable" >> "$GITHUB_OUTPUT"
           else
             echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
-            echo "channel=${CHANNEL}" >> "$GITHUB_OUTPUT"
+            echo "channel=stable" >> "$GITHUB_OUTPUT"
           fi
 
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"

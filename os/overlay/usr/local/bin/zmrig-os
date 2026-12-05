@@ -2987,6 +2987,65 @@ manifest_field() { # json key
     grep -o "\"$1\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | sed 's/.*:[[:space:]]*"//; s/"$//' | head -1
 }
 
+manifest_valid() { # json on stdin; legacy schema-less manifests remain readable
+    local channel="$1" arch="$2"
+    jq -e --arg channel "$channel" --arg arch "$arch" '
+      def version_ok: type == "string" and test("^[0-9]+\\.[0-9]+\\.[0-9]+([.-][0-9A-Za-z.-]+)?$");
+      def url_ok: type == "string" and test("^(https://|file://)[^[:space:]]+$");
+      def sha_ok: type == "string" and (length == 0 or test("^[0-9a-fA-F]{64}$"));
+      if type != "object" then false
+      elif has("schema_version") then
+        .schema_version == 1 and
+        .product == "zmrig-os" and
+        .channel == $channel and
+        .arch == $arch and
+        (.version | version_ok) and
+        (.iso_url | url_ok) and
+        (.iso_sha256 | sha_ok) and
+        (.iso_bytes | type == "number" and . > 0) and
+        (.binary_url | url_ok) and
+        (.binary_sha256 | sha_ok)
+      else
+        # Older releases predate schema_version. Preserve their update path but
+        # validate identity fields whenever present; new builds always use v1.
+        (.version | version_ok) and
+        ((has("product") | not) or .product == "zmrig-os") and
+        ((has("channel") | not) or .channel == $channel) and
+        ((has("arch") | not) or .arch == $arch) and
+        ((has("iso_url") | not) or (.iso_url | url_ok)) and
+        ((has("iso_sha256") | not) or (.iso_sha256 | sha_ok)) and
+        ((has("binary_url") | not) or (.binary_url | url_ok)) and
+        ((has("binary_sha256") | not) or (.binary_sha256 | sha_ok))
+      end
+    ' >/dev/null 2>&1
+}
+
+manifest_check() { # json channel arch; sets MANIFEST_ERROR on failure
+    local json="$1" channel="$2" arch="$3" schema product manifest_channel manifest_arch
+    MANIFEST_ERROR=""
+    schema=$(printf '%s' "$json" | jq -r '.schema_version // empty' 2>/dev/null || true)
+    if [ -n "$schema" ]; then
+        product=$(printf '%s' "$json" | jq -r '.product // empty' 2>/dev/null || true)
+        manifest_channel=$(printf '%s' "$json" | jq -r '.channel // empty' 2>/dev/null || true)
+        manifest_arch=$(printf '%s' "$json" | jq -r '.arch // empty' 2>/dev/null || true)
+        [ "$product" = "zmrig-os" ] || { MANIFEST_ERROR="manifest product is not zmrig-os"; return 1; }
+        [ "$manifest_channel" = "$channel" ] || {
+            MANIFEST_ERROR="manifest channel $manifest_channel does not match requested channel $channel"
+            return 1
+        }
+        [ "$manifest_arch" = "$arch" ] || {
+            MANIFEST_ERROR="manifest architecture $manifest_arch does not match this image ($arch)"
+            return 1
+        }
+    fi
+    if ! printf '%s' "$json" | manifest_valid "$channel" "$arch"; then
+        MANIFEST_ERROR="invalid $channel update manifest for architecture $arch: unsupported schema or malformed fields"
+        return 1
+    fi
+    [ -n "$schema" ] || warn "legacy manifest without schema_version; accepting only its validated compatibility fields"
+    return 0
+}
+
 cmd_update() {
     local mode="check" target="" write="" manifest latest current tmp url sha
 
@@ -3010,6 +3069,7 @@ cmd_update() {
 
     manifest=$(fetch "$(manifest_url)") ||
         die "no $CHANNEL manifest at $(manifest_url); an unreachable server and a release that was never published look the same from here"
+    manifest_check "$manifest" "$CHANNEL" "$(image_arch)" || die "$MANIFEST_ERROR"
     latest=$(printf '%s' "$manifest" | manifest_field version)
     [ -n "$latest" ] || die "the update manifest is not readable"
 
@@ -3194,6 +3254,7 @@ cmd_auto() {
         say "cannot reach the update server for the $CHANNEL channel (offline is fine; the miner keeps running)"
         return 0
     }
+    manifest_check "$manifest" "$CHANNEL" "$(image_arch)" || { warn "$MANIFEST_ERROR"; return 1; }
     latest=$(printf '%s' "$manifest" | manifest_field version)
     [ -n "$latest" ] || { warn "the update manifest is not readable"; return 1; }
 

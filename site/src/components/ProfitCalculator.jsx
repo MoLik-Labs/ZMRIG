@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import {
   DEFAULTS,
   decodeMany,
@@ -122,9 +121,8 @@ function fixed(value, digits, locale) {
   }).format(value);
 }
 
-export default function ProfitCalculator() {
-  const { i18n } = useDocusaurusContext();
-  const locale = i18n.currentLocale === "vi" ? "vi" : "en";
+export default function ProfitCalculator({ locale = "en", baseUrl = "/" }) {
+  locale = locale === "vi" ? "vi" : "en";
   const t = (key, params) => translate(locale, key, params);
 
   const [text, setText] = useState("");
@@ -643,7 +641,11 @@ export default function ProfitCalculator() {
           hardware" is the question the calculator exists to answer, and the
           comparison is where it gets answered. */}
       <h2 id="coins">{t("coins.title")}</h2>
-      <CoinMatrix hashrate={sum.hashrate > 0 ? sum.hashrate : undefined} />
+      <CoinMatrix
+        hashrate={sum.hashrate > 0 ? sum.hashrate : undefined}
+        locale={locale}
+        baseUrl={baseUrl}
+      />
     </div>
   );
 }

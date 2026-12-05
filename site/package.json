@@ -2,27 +2,26 @@
   "name": "zmrig-docs",
   "version": "6.48.0",
   "private": true,
-  "description": "Documentation site for ZMRIG, built with Docusaurus.",
+  "description": "Bilingual ZMRIG documentation built with Astro Starlight.",
   "scripts": {
-    "start": "docusaurus start",
-    "build": "docusaurus build",
-    "serve": "docusaurus serve",
-    "clear": "docusaurus clear",
-    "write-translations": "docusaurus write-translations",
-    "swizzle": "docusaurus swizzle",
+    "start": "astro dev --host 0.0.0.0",
+    "build": "node scripts/sync-content.mjs && astro build && touch dist/.nojekyll && node scripts/write-robots.mjs && node --test scripts/build-output.test.mjs",
+    "preview": "astro preview --host 0.0.0.0",
+    "sync-content": "node scripts/sync-content.mjs",
     "test": "node --test tests/*.test.mjs",
     "check:i18n": "node --test tests/i18n.test.mjs"
   },
+  "overrides": {
+    "@astrojs/prism": "4.1.0"
+  },
   "dependencies": {
-    "@docusaurus/core": "3.10.2",
-    "@docusaurus/faster": "^3.10.2",
-    "@docusaurus/preset-classic": "3.10.2",
-    "@easyops-cn/docusaurus-search-local": "0.55.3",
-    "clsx": "^2.1.1",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "@astrojs/react": "7.1.0",
+    "@astrojs/starlight": "0.42.7",
+    "astro": "7.4.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.22.0"
   }
 }
